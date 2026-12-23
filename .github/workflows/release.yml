@@ -54,6 +54,24 @@ jobs:
           if ($key.GetValue('Yaru (Windows)') -or (Test-Path "$env:LOCALAPPDATA\Yaru-Cursors-Windows")) {
             throw 'Incomplete uninstall'
           }
+          function Invoke-CursorInf($file) {
+            $path = (Resolve-Path $file).Path
+            Start-Process rundll32.exe -ArgumentList "setupapi.dll,InstallHinfSection DefaultInstall 128 $path" -Wait
+          }
+          Invoke-CursorInf install.inf
+          $infPaths = $key.GetValue('Yaru (INF)').Split(',')
+          if ($infPaths.Count -ne 17) { throw 'Invalid INF scheme' }
+          for ($i = 0; $i -lt 15; $i++) {
+            $file = Split-Path $paths[$i] -Leaf
+            if ($infPaths[$i] -ne "$env:windir\Cursors\Yaru-Cursors-Windows\$file" -or
+                (Get-FileHash $infPaths[$i]).Hash -ne (Get-FileHash $file).Hash) {
+              throw "Incorrect INF installation: $file"
+            }
+          }
+          Invoke-CursorInf uninstall.inf
+          if ($key.GetValue('Yaru (INF)') -or ($infPaths[0..14] | Where-Object { Test-Path $_ })) {
+            throw 'Incomplete INF removal'
+          }
       - name: Publish ZIP and checksum
         if: steps.compare.outputs.changed == 'true'
         shell: bash
@@ -62,6 +80,23 @@ jobs:
           HASH: ${{ steps.build.outputs.fingerprint }}
           SOURCE: ${{ steps.build.outputs.sha }}
         run: |
-          tag="yaru-$(date -u +%Y%m%d)-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-          printf 'Upstream: https://github.com/ubuntu/yaru/commit/%s\n\n<!-- payload-sha256=%s -->\n' "$SOURCE" "$HASH" > notes.md
-          gh release create "$tag" dist/Yaru-Cursors-Windows.zip dist/Yaru-Cursors-Windows.zip.sha256 --target "$GITHUB_SHA" --title "$tag" --notes-file notes.md --latest
+          base="v$(date -u +%Y.%m.%d)"
+          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$base" --jq '.[].ref')
+          tag="$base"
+          revision=0
+          while grep -Fxq "refs/tags/$tag" <<< "$refs"; do
+            revision=$((revision + 1))
+            tag="$base.$revision"
+          done
+          title="Yaru Cursors for Windows ${tag#v}"
+          cat > notes.md <<EOF
+          **Upstream** · [ubuntu/yaru](https://github.com/ubuntu/yaru/commit/$SOURCE) at $SOURCE
+
+          **Included**
+          - 13 static cursors and 2 animated cursors
+          - INF installer and uninstaller
+          - PowerShell installer and uninstaller
+
+          <!-- payload-sha256=$HASH -->
+          EOF
+          gh release create "$tag" dist/Yaru-Cursors-Windows.zip dist/Yaru-Cursors-Windows.zip.sha256 --target "$GITHUB_SHA" --title "$title" --notes-file notes.md --latest

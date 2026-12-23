@@ -70,6 +70,25 @@ def validate_ani(data):
         validate_cur(frame)
 
 
+def make_inf(*, uninstall=False):
+    directory = rf'Cursors\{NAME}'
+    paths = [rf'%10%\{directory}\{name}' for name in FILES]
+    paths.extend([r'%10%\Cursors\aero_pin.cur', r'%10%\Cursors\aero_person.cur'])
+    entry = r'HKCU,"Control Panel\Cursors\Schemes","Yaru (INF)"'
+    if not uninstall:
+        entry += ',0,"' + ','.join(paths) + '"'
+    lines = [
+        '[Version]', 'Signature="$Windows NT$"', '',
+        '[DefaultInstall]',
+        'DelFiles=CursorFiles' if uninstall else 'CopyFiles=CursorFiles',
+        'DelReg=Scheme' if uninstall else 'AddReg=Scheme', '',
+        '[DestinationDirs]', f'CursorFiles=10,"{directory}"', '',
+        '[CursorFiles]', *FILES, '',
+        '[Scheme]', entry, '',
+    ]
+    return '\r\n'.join(lines).encode('ascii')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--sha')
@@ -94,15 +113,13 @@ def main():
     names = FILES + ['COPYING', 'LICENSE_CCBYSA', 'LICENSE_GPL3']
     with concurrent.futures.ThreadPoolExecutor(5) as pool:
         assets = dict(zip(names, pool.map(download, names)))
+    assets['install.inf'] = make_inf()
+    assets['uninstall.inf'] = make_inf(uninstall=True)
     assets['scheme.txt'] = ('\r\n'.join(FILES) + '\r\n').encode()
     for name in ['install.ps1', 'uninstall.ps1', 'README.md']:
         assets[name] = (ROOT / name).read_text(encoding='utf8').replace('\n', '\r\n').encode()
     digest = hashlib.sha256()
     for name, data in sorted(assets.items()):
-        if name == 'README.md':
-            # Preserve the original fingerprint across the schedule-only change.
-            data = data.replace('每月 1 日 UTC 03:17（北京时间 11:17）'.encode(),
-                                '每天 UTC 03:17'.encode())
         digest.update(name.encode() + b'\0' + hashlib.sha256(data).digest())
     fingerprint = digest.hexdigest()
     assets['SOURCE.txt'] = f'Yaru Icons - https://snwh.org/\r\nhttps://github.com/ubuntu/yaru/tree/{sha}/icons\r\n'.encode()
