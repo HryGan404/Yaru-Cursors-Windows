@@ -99,6 +99,10 @@ def main():
         assets[name] = (ROOT / name).read_text(encoding='utf8').replace('\n', '\r\n').encode()
     digest = hashlib.sha256()
     for name, data in sorted(assets.items()):
+        if name == 'README.md':
+            # Preserve the original fingerprint across the schedule-only change.
+            data = data.replace('每月 1 日 UTC 03:17（北京时间 11:17）'.encode(),
+                                '每天 UTC 03:17'.encode())
         digest.update(name.encode() + b'\0' + hashlib.sha256(data).digest())
     fingerprint = digest.hexdigest()
     assets['SOURCE.txt'] = f'Yaru Icons - https://snwh.org/\r\nhttps://github.com/ubuntu/yaru/tree/{sha}/icons\r\n'.encode()

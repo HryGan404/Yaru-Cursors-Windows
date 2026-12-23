@@ -14,7 +14,7 @@
 
 使用 Python 3.10+，无需第三方库。运行 `python3 build.py` 生成 dist 下的 ZIP 和 SHA-256 校验文件。传入 `--sha <40位上游提交号>` 可固定版本。请从可信的项目源码构建。
 
-将项目推送到独立 GitHub 仓库的默认分支并启用 Actions，允许工作流写入仓库内容。首次在 Actions → Release → Run workflow 手动运行，之后每天 UTC 03:17 检查 master。公开仓库长期无活动时定时任务可能被 GitHub 停用。
+将项目推送到独立 GitHub 仓库的默认分支并启用 Actions，允许工作流写入仓库内容。首次在 Actions → Release → Run workflow 手动运行，之后每月 1 日 UTC 03:17（北京时间 11:17） 检查 master。公开仓库长期无活动时定时任务可能被 GitHub 停用。
 
 工作流比较最新正式 Release 说明中的内容指纹。光标、许可、脚本或说明变更才发布，来源提交号单独变化不会触发发布。请保留自动生成的指纹。每次发布保留历史版本。上游文件改名或格式校验失败时停止发布，检查 Actions 日志并更新 build.py 的 FILES。Windows 测试覆盖安装和卸载，视觉效果仍需人工确认。
 
