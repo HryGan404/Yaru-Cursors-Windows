@@ -1,31 +1,89 @@
 # Yaru-Cursors-Windows
 
-非官方 Windows 光标包，直接使用 [Ubuntu Yaru](https://github.com/ubuntu/yaru/tree/master/icons/Yaru/cursors) 的 13 个 CUR 和 2 个 ANI。位置选择和人员选择使用 Windows Aero。具体上游版本见压缩包内的 SOURCE.txt。
+Install Ubuntu Yaru cursors as a Windows 10 or 11 pointer scheme.
 
-## Windows 10 / 11
+This unofficial package includes 13 static CUR files and two animated ANI
+files from [Ubuntu Yaru](https://github.com/ubuntu/yaru/tree/master/icons/Yaru/cursors).
+Windows Aero supplies Location Select and Person Select. See `SOURCE.txt`
+in the archive for the exact upstream revision.
 
-1. 从本仓库 Releases 下载 Yaru-Cursors-Windows.zip，完整解压并保留目录。可用 PowerShell 的 `Get-FileHash .\Yaru-Cursors-Windows.zip` 与同版本 .sha256 文件核对。
-2. 在解压后包含 install.ps1 的目录打开 PowerShell，运行 `.\install.ps1`。如果系统限制下载的脚本，请先审阅脚本并遵守本机执行策略。也可通过鼠标属性逐项浏览光标，顺序见 scheme.txt。
-3. 在鼠标属性的“指针”页选择 **Yaru (Windows)**，点击“应用”。也可以按 Win+R 运行 `main.cpl` 打开。建议检查文本选择、链接点击、忙碌动画和多屏缩放。
+## Install
 
-安装只写入当前用户的 %LOCALAPPDATA%\Yaru-Cursors-Windows 和 HKCU\Control Panel\Cursors\Schemes 下的同名方案。再次安装会覆盖同名方案和文件，更新后请重新应用。卸载前先应用 Windows 默认方案，再运行 `.\uninstall.ps1`。
+Download the [latest ZIP](https://github.com/HryGan404/Yaru-Cursors-Windows/releases/latest/download/Yaru-Cursors-Windows.zip)
+and compare the following PowerShell output with the SHA-256 file from the
+[same release](https://github.com/HryGan404/Yaru-Cursors-Windows/releases/latest).
 
-### 可选的 INF 安装方式
+```powershell
+Get-FileHash .\Yaru-Cursors-Windows.zip -Algorithm SHA256
+```
 
-完整解压后右键点击 `install.inf`，选择“安装”（Windows 11 可能需先选择“显示更多选项”）。需要管理员权限。运行 main.cpl，在“指针”页选择 **Yaru (INF)** 并应用。此方式将光标复制到 %SystemRoot%\Cursors\Yaru-Cursors-Windows，并为执行安装的账户注册方案。
+Extract the full archive. Choose one installation method.
 
-卸载时先切换到其他方案，再右键点击 uninstall.inf 选择“安装”。这会删除该方案和共享目录中的对应光标文件。请与 PowerShell 方式二选一，避免影响使用同一目录的其他账户。
+### Current user
 
-## 构建与发布
+Review `install.ps1` and run the following command from the extracted folder
+in PowerShell, subject to your local execution policy.
 
-使用 Python 3.10+，无需第三方库。运行 `python3 build.py` 生成 dist 下的 ZIP 和 SHA-256 校验文件。传入 `--sha <40位上游提交号>` 可固定版本。请从可信的项目源码构建。
+```powershell
+.\install.ps1
+```
 
-将项目推送到独立 GitHub 仓库的默认分支并启用 Actions，允许工作流写入仓库内容。首次在 Actions → Release → Run workflow 手动运行，之后每月 1 日 UTC 03:17（北京时间 11:17） 检查 master。公开仓库长期无活动时定时任务可能被 GitHub 停用。
+The script copies files to
+`%LOCALAPPDATA%\Yaru-Cursors-Windows` and registers **Yaru (Windows)** under
+`HKCU\Control Panel\Cursors\Schemes`. Reinstalling replaces the files and scheme.
 
-工作流比较最新正式 Release 说明中的内容指纹。光标、许可、脚本或说明变更才发布，来源提交号单独变化不会触发发布。请保留自动生成的指纹。每次发布保留历史版本。上游文件改名或格式校验失败时停止发布，检查 Actions 日志并更新 build.py 的 FILES。Windows 测试覆盖安装和卸载，视觉效果仍需人工确认。
+### INF installation
 
-发布标签使用 UTC 日期（例如 v2026.12.23），同日再次发布依次追加 .1、.2。附件名固定，可直接下载[最新版 ZIP](https://github.com/HryGan404/Yaru-Cursors-Windows/releases/latest/download/Yaru-Cursors-Windows.zip)。
+Right-click `install.inf` and select **Install** as an administrator.
+On Windows 11, select **Show more options** first if necessary.
+This registers **Yaru (INF)** for the installing account and stores files in
+`%SystemRoot%\Cursors\Yaru-Cursors-Windows`, shared across accounts.
 
-## 授权
+## Usage
 
-光标原样来自 [Yaru Icons](https://snwh.org/)，遵循上游双许可 GPL-3.0 或 CC BY-SA 4.0，详见随包提供的 COPYING、LICENSE_GPL3 和 LICENSE_CCBYSA。本项目与 Ubuntu 官方无隶属关系。
+Open `main.cpl`, select **Pointers**, choose the scheme you installed and
+click **Apply**. Repeat after updating. Check text selection, links, busy
+animations and scaling across monitors. To assign files manually, use
+`scheme.txt` for the pointer order.
+
+### CLI
+
+To register the per-user scheme without opening Mouse Properties, run
+the following command and apply the scheme manually.
+
+```powershell
+.\install.ps1 -NoUI
+```
+
+## Uninstall
+
+Switch to a Windows default scheme first. For a per-user install, run
+`.\uninstall.ps1`. For an INF install, right-click `uninstall.inf` and
+select **Install**. Check that other accounts no longer need the shared files.
+
+## Build and release
+
+Run `python3 build.py` with Python 3.10 or later. The builder uses the
+standard library and downloads files from GitHub. It writes a ZIP and
+checksum to `dist/`. Pass `--sha` with a full 40-character lowercase commit
+hash to pin the upstream revision.
+
+The Release workflow runs manually or at 03:17 UTC on the first day of
+each month. Enable Actions with permission to write repository contents.
+Keep the payload fingerprint in the release notes so the workflow can
+skip unchanged packages when only the upstream commit changes.
+Tags use the UTC date with a numeric suffix for repeat releases.
+If validation fails, check the upstream filenames against `FILES` in
+[build.py](build.py) before changing the mapping.
+
+## Contributing
+
+Use [GitHub Issues](https://github.com/HryGan404/Yaru-Cursors-Windows/issues) for questions and bug reports.
+Pull requests are welcome. Please specify the Windows version, install method and any visual checks performed.
+
+## License
+
+[Yaru Icons](https://snwh.org/) artwork is available under
+`GPL-3.0-only OR CC-BY-SA-4.0`. See `COPYING`, `LICENSE_GPL3` and
+`LICENSE_CCBYSA` in the ZIP. The packaging scripts are UNLICENSED © HryGan404.
+This project is independent of Ubuntu.
