@@ -1,4 +1,4 @@
-# Yaru-Cursors-Windows
+# yaru-cursors-windows
 
 Install Ubuntu Yaru cursors as a Windows 10 or 11 pointer scheme.
 
